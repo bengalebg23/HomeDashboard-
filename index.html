@@ -55,6 +55,9 @@
   - Every release bumps APP_VERSION here AND CACHE_VERSION in sw.js.
 
   CHANGELOG
+  v1.4.0 — home screen widget support: opening the dashboard with #todo on
+           the end of the link scrolls to the to-do list. Used by the KWGT widget, which reads the list through
+           todo-feed.gs (Apps Script, deployed from Ben's Google account).
   v1.3.0 — Christmas presents card: a section per person (Reuben, Vivien,
            Adults + add your own), ideas with links, price and a confirmed
            tick, optional budget per person that counts down as you confirm.
@@ -70,7 +73,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F7F8FA">
-<title>Home v1.3.0</title>
+<title>Home v1.4.0</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%232F6FE4'/><path d='M14 31 32 16l18 15v17a2 2 0 0 1-2 2H38V38H26v12H16a2 2 0 0 1-2-2z' fill='white'/></svg>">
 <link rel="apple-touch-icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' fill='%232F6FE4'/><path d='M44 94 96 50l52 44v50a6 6 0 0 1-6 6h-30v-36H80v36H50a6 6 0 0 1-6-6z' fill='white'/></svg>">
@@ -402,7 +405,7 @@
 </div>
 
 <script>
-const APP_VERSION = "1.3.0";
+const APP_VERSION = "1.4.0";
 const TZ = "Europe/London";
 
 /* ───────── Small helpers ───────── */
@@ -1008,6 +1011,16 @@ function renderAll(){ renderHeader(); renderMeals(); renderChores(); renderTodos
 renderAll(); renderCalendar(); fetchCalendar();
 setInterval(fetchCalendar, 15 * 60000);
 if(!db){ markTodoBlocked(); markXmasBlocked(); }
+// Deep link from the home screen widget: .../HomeDashboard-/#todo jumps to the list
+function openTodoFromLink(){
+  if(location.hash !== '#todo') return;
+  setTimeout(() => {
+    $('todoCard').scrollIntoView({behavior:'smooth', block:'start'});
+    try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+  }, 0);
+}
+openTodoFromLink();
+window.addEventListener('hashchange', openTodoFromLink);
 // Refresh glances when coming back to the tab (e.g. after editing Meal Rota) and at midnight
 document.addEventListener('visibilitychange', () => {
   if(document.hidden) return;

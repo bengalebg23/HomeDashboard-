@@ -27,4 +27,5 @@ Live: https://bengalebg23.github.io/HomeDashboard-/
 ## This app
 - Reads the House Ledger Firebase database (`house-ledger-26622`). Changes to Chores' data paths must be mirrored here.
 - `calendar-feed.gs` is a Google Apps Script that runs on Ben's own Google account and serves calendar events as JSON. It isn't deployed by Pages. Ben pastes changes into script.google.com and redeploys there, so tell him when it changes.
+- `todo-feed.gs` is a second Apps Script (same setup, no key) that serves the open to-do items as plain text for Ben's KWGT home screen widget. The widget taps through to `/#todo`, which scrolls to the list. Keep the text format stable or the widget breaks.
 - If an app's URL changes, update its link here.

@@ -1,6 +1,6 @@
 # Home Dashboard
 
-Family home dashboard: launches Meal Rota, Chores, Money Flow and Google Calendar, with a glance at today's meals, chore status, a shared to-do list and an embedded calendar.
+Family home dashboard: launches Meal Rota, Chores, Money Flow, Tally, Big Picture, Timeline and Google Calendar, with a glance at today's meals, chore status, a shared to-do list and an embedded calendar.
 
 Live: https://bengalebg23.github.io/HomeDashboard-/
 

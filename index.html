@@ -13,10 +13,12 @@
 
   HOW THE GLANCES WORK
   - Meal Rota: all apps live on the same origin (bengalebg23.github.io), so
-    this page reads Meal Rota's localStorage directly (mealrota_template_v1,
-    mealrota_anchor_v1) and uses the same anchor-Monday maths to find today's
-    Week A–D slot. Meal Rota is localStorage-only, so this only shows meals
-    on a device where Meal Rota has been opened.
+    this page reads Meal Rota's localStorage directly: the rolling week plan
+    (mealrota_plan_v1, keyed by date: {lunch, teaAdults, teaKids, split}),
+    then mealrota_history_v1 for any field the plan doesn't have. Same order
+    as planDay() in Meal Rota. Meal Rota syncs when it's opened, so this shows
+    the plan as of the last time Meal Rota was open on this device.
+  - Big Picture, Timeline (v1.5): launcher tiles only (both sit behind sign-in).
   - Chores: reads House Ledger's Firebase /history live (project
     house-ledger-26622) and applies the same status rule (overdue = more than
     3 days past cadence or never done; due = 0–3 days past). Task list = the
@@ -55,6 +57,8 @@
   - Every release bumps APP_VERSION here AND CACHE_VERSION in sw.js.
 
   CHANGELOG
+  v1.5.0 — today's meals now come from Meal Rota's rolling week plan (they were
+           still reading the retired A–D rota). Big Picture and Timeline tiles.
   v1.4.0 — home screen widget support: opening the dashboard with #todo on
            the end of the link scrolls to the to-do list. Used by the KWGT widget, which reads the list through
            todo-feed.gs (Apps Script, deployed from Ben's Google account).
@@ -73,7 +77,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F7F8FA">
-<title>Home v1.4.0</title>
+<title>Home v1.5.0</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%232F6FE4'/><path d='M14 31 32 16l18 15v17a2 2 0 0 1-2 2H38V38H26v12H16a2 2 0 0 1-2-2z' fill='white'/></svg>">
 <link rel="apple-touch-icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' fill='%232F6FE4'/><path d='M44 94 96 50l52 44v50a6 6 0 0 1-6 6h-30v-36H80v36H50a6 6 0 0 1-6-6z' fill='white'/></svg>">
@@ -89,7 +93,7 @@
     --blue:#2F6FE4; --blue-dim:#1f4fb0; --blue-soft:#E6EEFC;
     --rose:#F0703C; --rose-soft:#FDEBE2; --amber:#C98A12; --amber-soft:#FBF1DC;
     --green:#2FA84F; --green-soft:#E3F4E8;
-    --t-meal:#E0A23A; --t-chores:#8E4B8A; --t-money:#2FA84F; --t-cal:#2F6FE4; --t-tally:#4a3aa7;
+    --t-meal:#E0A23A; --t-chores:#8E4B8A; --t-money:#2FA84F; --t-cal:#2F6FE4; --t-tally:#4a3aa7; --t-big:#C4573A; --t-time:#1F8A8A;
     --shadow:0 1px 2px rgba(38,49,63,.06), 0 2px 10px rgba(38,49,63,.05);
   }
   :root[data-theme="dark"]{
@@ -121,7 +125,7 @@
   .icon-btn svg{width:19px; height:19px;}
 
   /* App tiles */
-  .tiles{display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-bottom:16px;}
+  .tiles{display:grid; grid-template-columns:repeat(7,1fr); gap:10px; margin-bottom:16px;}
   .tile{display:flex; flex-direction:column; gap:10px; padding:14px 12px 12px; border-radius:16px; background:var(--surface);
     border:1px solid var(--line); text-decoration:none; box-shadow:var(--shadow); min-width:0; transition:transform .1s;}
   .tile:active{transform:scale(.97);}
@@ -130,7 +134,7 @@
   .tile .nm{font-weight:600; font-size:14px; line-height:1.15;}
   .tile .st{font-size:11.5px; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   @media (max-width:520px){
-    .tiles{gap:6px;}
+    .tiles{grid-template-columns:repeat(4,1fr); gap:6px;}
     .tile{padding:12px 4px 10px; align-items:center; text-align:center; gap:7px;}
     .tile .nm{font-size:12px;}
     .tile .st{display:none;}
@@ -305,6 +309,14 @@
       <span class="ic" style="background:var(--t-tally)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 5v14M10 5v14M14 5v14M18 5v14M4 16l16-7"/></svg></span>
       <span><div class="nm">Tally</div><div class="st">Private · PIN</div></span>
     </a>
+    <a class="tile" href="../BigPicture/">
+      <span class="ic" style="background:var(--t-big)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l6-11 4 7 2-3 6 7z"/><circle cx="17" cy="6" r="2"/></svg></span>
+      <span><div class="nm">Big Picture</div><div class="st">Year and priorities</div></span>
+    </a>
+    <a class="tile" href="../Timeline/app/">
+      <span class="ic" style="background:var(--t-time)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18"/><circle cx="7" cy="12" r="2"/><circle cx="16" cy="12" r="2"/><path d="M7 10V5M16 14v5"/></svg></span>
+      <span><div class="nm">Timeline</div><div class="st">Family history</div></span>
+    </a>
     <a class="tile" href="https://calendar.google.com/" target="_blank" rel="noopener">
       <span class="ic" style="background:var(--t-cal)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
       <span><div class="nm">Calendar</div><div class="st" id="tileCal">Google Calendar</div></span>
@@ -405,7 +417,7 @@
 </div>
 
 <script>
-const APP_VERSION = "1.4.0";
+const APP_VERSION = "1.5.0";
 const TZ = "Europe/London";
 
 /* ───────── Small helpers ───────── */
@@ -436,55 +448,41 @@ function renderHeader(){
 }
 
 /* ───────── Meal Rota glance (same-origin localStorage) ───────── */
-const MR_DAYS = ["mon","tue","wed","thu","fri","sat","sun"];
-const MR_WEEKS = ["A","B","C","D"];
-function mrSlot(date){
-  const anchorStr = lsRaw("mealrota_anchor_v1");
-  const template = lsGet("mealrota_template_v1", null);
-  if(!anchorStr || !template) return null;
-  const anchor = new Date(anchorStr + "T00:00:00");
-  const day = date.getDay();
-  const monday = new Date(date); monday.setHours(0,0,0,0); monday.setDate(date.getDate() + (day === 0 ? -6 : 1 - day));
-  const weeks = Math.round((monday - anchor) / (7*24*3600*1000));
-  const wk = MR_WEEKS[((weeks % 4) + 4) % 4];
-  const dk = MR_DAYS[day === 0 ? 6 : day - 1];
-  return { wk, dk, entry: (template[wk] || {})[dk] || null };
+function mrDay(date){
+  const ds = isoLocal(date), p = (lsGet("mealrota_plan_v1", null) || {})[ds], h = (lsGet("mealrota_history_v1", null) || {})[ds];
+  if(!p && !h) return null;
+  const f = k => (p && p[k] !== undefined ? p[k] : h && h[k]) || '';
+  const day = { lunch: f('lunch'), adults: f('teaAdults'), kids: f('teaKids') };
+  day.split = p && p.split !== undefined ? !!p.split : day.adults.toLowerCase() !== day.kids.toLowerCase();
+  return day;
 }
-function mealText(slot, adultsOpen){
-  if(!slot) return null;
-  const fam = slot.family, ad = adultsOpen ? slot.adults : null;
-  if(fam && ad) return `<span class="who">Kids</span>${esc(fam)}<span class="who">Adults</span>${esc(ad)}`;
-  if(ad) return `${esc(ad)}<span class="who">Adults</span>`;
-  if(fam) return esc(fam);
-  return null;
+function isoWeek(date){
+  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7)); // the Thursday decides the week's year
+  const jan4 = new Date(d.getFullYear(), 0, 4);
+  return 1 + Math.round(((d - jan4) / 86400000 - 3 + ((jan4.getDay() + 6) % 7)) / 7);
 }
-function shortMeal(slot, adultsOpen){
-  if(!slot) return null;
-  return slot.family || (adultsOpen ? slot.adults : null) || null;
+function teaHtml(day){
+  if(!day.split) return esc(day.adults || day.kids);
+  return [['Kids', day.kids], ['Adults', day.adults]].filter(x => x[1])
+    .map(([who, meal]) => `<span class="who">${who}</span>${esc(meal)}`).join('');
 }
+const teaShort = day => day ? (day.split ? day.kids || day.adults : day.adults || day.kids) : '';
 function renderMeals(){
-  const now = new Date();
-  const today = mrSlot(now);
-  const body = $('mealBody');
+  const now = new Date(), week = isoWeek(now), today = mrDay(now);
+  $('mealTitle').innerHTML = `${now.toLocaleDateString('en-GB', {weekday:'long'})} <span class="wk-pill">Week ${week}</span>`;
+  $('tileMeal').textContent = teaShort(today) ? `Tea: ${teaShort(today)}` : `Week ${week}`;
   if(!today){
-    body.innerHTML = `<p class="empty-note">Open Meal Rota once on this device and today's meals will show here.</p>`;
-    $('tileMeal').textContent = 'Weekly rota';
+    $('mealBody').innerHTML = `<p class="empty-note">Open Meal Rota on this device and today's meals will show here.</p>`;
     return;
   }
-  const e = today.entry || {};
-  const dayName = now.toLocaleDateString('en-GB', {weekday:'long'});
-  $('mealTitle').innerHTML = `${dayName} <span class="wk-pill">Week ${today.wk}</span>`;
-  const lunch = mealText(e.lunch, e.adultsOpen);
-  const tea = mealText(e.tea, e.adultsOpen);
+  const lunch = esc(today.lunch), tea = teaHtml(today);
   const tom = new Date(now); tom.setDate(now.getDate() + 1);
-  const t = mrSlot(tom);
-  const tomTea = t && t.entry ? shortMeal(t.entry.tea, t.entry.adultsOpen) : null;
-  body.innerHTML = `
+  const tomTea = teaShort(mrDay(tom)), tomWeek = isoWeek(tom);
+  $('mealBody').innerHTML = `
     <div class="meal-row"><div class="k">Lunch</div><div class="v ${lunch ? '' : 'empty'}">${lunch || 'Nothing set'}</div></div>
     <div class="meal-row"><div class="k">Tea</div><div class="v ${tea ? '' : 'empty'}">${tea || 'Nothing set'}</div></div>
-    <div class="tomorrow">Tomorrow's tea: <b>${tomTea ? esc(tomTea) : 'not set yet'}</b>${t && t.wk !== today.wk ? ` · Week ${t.wk}` : ''}</div>`;
-  const teaShort = shortMeal(e.tea, e.adultsOpen);
-  $('tileMeal').textContent = teaShort ? `Tea: ${teaShort}` : `Week ${today.wk}`;
+    <div class="tomorrow">Tomorrow's tea: <b>${tomTea ? esc(tomTea) : 'not set yet'}</b>${tomWeek !== week ? ` · Week ${tomWeek}` : ''}</div>`;
 }
 
 /* ───────── Firebase (House Ledger project) ───────── */
